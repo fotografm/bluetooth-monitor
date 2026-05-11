@@ -10,6 +10,21 @@ body { padding:0; }
 #topbar { position:relative;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border-dim);background:var(--panel);margin-bottom:0; }
 #topbar h1 { font-size:13px;color:var(--heading);letter-spacing:2px;text-transform:uppercase;white-space:nowrap; }
 #tick { font-size:10px;color:var(--dim);margin-left:auto; }
+.pwr-btn { padding:4px 11px;border-radius:3px;font-family:inherit;font-size:10px;cursor:pointer;letter-spacing:.5px; }
+#btn-reboot   { background:#0e1a0e;border:1px solid #2a5a2a;color:#5aaa5a; }
+#btn-shutdown { background:#1a0e0e;border:1px solid #5a2a2a;color:#aa5a5a; }
+#btn-reboot:hover   { background:#1a2a1a; }
+#btn-shutdown:hover { background:#2a1a1a; }
+/* Modal */
+#pwr-modal { display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center; }
+#pwr-modal.open { display:flex; }
+#pwr-box { background:#0e0e1e;border:1px solid var(--border-dim);border-radius:8px;padding:24px 28px;min-width:280px;text-align:center; }
+#pwr-box h3 { font-size:13px;color:var(--heading);letter-spacing:2px;text-transform:uppercase;margin:0 0 8px; }
+#pwr-box p  { font-size:11px;color:var(--dim);margin:0 0 18px; }
+.pwr-actions { display:flex;gap:10px;justify-content:center; }
+#pwr-confirm  { padding:6px 18px;border-radius:4px;font-family:inherit;font-size:11px;cursor:pointer; }
+#pwr-cancel   { padding:6px 18px;border-radius:4px;font-family:inherit;font-size:11px;cursor:pointer;background:var(--btn-bg);border:1px solid var(--btn-border);color:var(--btn-label); }
+#pwr-cancel:hover { background:var(--btn-bg-h); }
 #stats-bar { display:flex;gap:20px;flex-wrap:wrap;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--border-dim);font-size:10px;color:var(--dim); }
 .stat-val { color:var(--value-green); }
 .tab-bar { display:flex;gap:0;border-bottom:1px solid var(--border-dim);background:var(--panel); }
@@ -55,6 +70,8 @@ tr.dev-row:hover td { background:rgba(74,74,138,0.15); }
 <body>
 <div id="topbar">
   <h1>&#128225; BLE Monitor</h1>
+  <button id="btn-reboot"   class="pwr-btn" onclick="openPower('reboot')">&#8635; Reboot</button>
+  <button id="btn-shutdown" class="pwr-btn" onclick="openPower('shutdown')">&#9210; Shutdown</button>
   <span id="tick">&#8212;</span>
   <span style="position:absolute;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted);letter-spacing:1px;pointer-events:none;">ALL TIMES UTC</span>
 </div>
@@ -127,6 +144,18 @@ tr.dev-row:hover td { background:rgba(74,74,138,0.15); }
   <tbody id="classic-tbody"></tbody>
 </table>
 </div>
+</div>
+
+<!-- Power modal -->
+<div id="pwr-modal" onclick="if(event.target===this)closePower()">
+  <div id="pwr-box">
+    <h3 id="pwr-title">Confirm</h3>
+    <p id="pwr-msg">—</p>
+    <div class="pwr-actions">
+      <button id="pwr-cancel"  onclick="closePower()">Cancel</button>
+      <button id="pwr-confirm" onclick="doPower()">Confirm</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -297,6 +326,39 @@ setInterval(function(){
 },1000);
 
 document.getElementById('dev-filter').addEventListener('keydown',function(e){if(e.key==='Enter')applyFilter();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closePower();});
+
+var _pwrAction=null;
+function openPower(action){
+    _pwrAction=action;
+    var isShutdown=action==='shutdown';
+    document.getElementById('pwr-title').textContent=isShutdown?'Shutdown':'Reboot';
+    document.getElementById('pwr-msg').textContent=isShutdown
+        ?'This will power off raspi90. You will need physical access to turn it back on.'
+        :'This will reboot raspi90. The web interface will be unavailable for about 30 seconds.';
+    var btn=document.getElementById('pwr-confirm');
+    btn.textContent=isShutdown?'Shutdown now':'Reboot now';
+    btn.style.background=isShutdown?'#3a1010':'#0e2a0e';
+    btn.style.border='1px solid '+(isShutdown?'#7a2020':'#207a20');
+    btn.style.color=isShutdown?'#dd6060':'#60dd60';
+    document.getElementById('pwr-modal').classList.add('open');
+}
+function closePower(){
+    document.getElementById('pwr-modal').classList.remove('open');
+    _pwrAction=null;
+}
+function doPower(){
+    if(!_pwrAction)return;
+    var action=_pwrAction;
+    closePower();
+    fetch('/api/power/'+action,{method:'POST'})
+        .then(function(){
+            document.getElementById('topbar').innerHTML=
+                '<span style="color:var(--value-warn);font-size:12px;letter-spacing:1px">'
+                +(action==='shutdown'?'Shutting down…':'Rebooting… reconnect in ~30 s')+'</span>';
+        })
+        .catch(function(){});
+}
 document.querySelectorAll('#tab-ble thead th')[8].className='sort-desc';
 fetchDevs();fetchStats();
 </script>

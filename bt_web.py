@@ -2,6 +2,7 @@
 import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 
+import subprocess
 from flask import Flask, jsonify, render_template, abort, request, send_file
 import config
 from db_bluetooth import (get_db, get_devices, get_device, get_stats,
@@ -84,6 +85,17 @@ def api_classic():
     finally:
         con.close()
     return jsonify(data)
+
+
+@app.route('/api/power/<action>', methods=['POST'])
+def api_power(action):
+    if action == 'shutdown':
+        subprocess.Popen(['shutdown', '-h', 'now'])
+        return jsonify({'ok': True, 'action': 'shutdown'})
+    if action == 'reboot':
+        subprocess.Popen(['reboot'])
+        return jsonify({'ok': True, 'action': 'reboot'})
+    abort(400)
 
 
 @app.route('/api/stats')
