@@ -72,6 +72,7 @@ sudo -u user "$VENV/bin/pip" install --upgrade pip wheel --quiet
 sudo -u user "$VENV/bin/pip" install \
     flask \
     pyserial \
+    psutil \
     || { echo "ERROR: pip install failed"; exit 1; }
 echo "     Venv ready: $VENV"
 

@@ -117,9 +117,21 @@ def process_packet(packet, con):
     if not payload:
         return
 
-    ad = parse_ad(payload)
+    # ble.payload starts with the AdvA address bytes followed by AD structures.
+    # Skip: 6 bytes for single-address types; for extended (type 7), skip the
+    # extended header (1-byte AdvMode/ExtHeaderLen + N header bytes).
+    if ble.advType in (0, 2, 4, 6):
+        ad_offset = 6
+    elif ble.advType == 7:
+        ad_offset = 1 + (payload[0] & 0x3F) if payload else len(payload)
+    else:
+        ad_offset = 6
 
-    name      = ad['name'] or None
+    ad = parse_ad(payload[ad_offset:])
+
+    # SnifferAPI also decodes name — use as fallback (it strips surrounding quotes)
+    api_name = ble.name.strip('"') if hasattr(ble, 'name') and ble.name not in ('""', '') else None
+    name = ad['name'] or api_name or None
     mfr_id    = ad['manufacturer_id']
     mfr_name  = lookup_company(mfr_id) if mfr_id else None
     if mfr_name is None and atype == 'PUBLIC':
