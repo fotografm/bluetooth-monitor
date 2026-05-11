@@ -3,24 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BLE Devices &#8212; raspi90</title>
+<title>BLE Monitor &#8212; raspi90</title>
 <link rel="stylesheet" href="/raspi-style.css">
 <style>
-body { padding: 0; }
-#topbar { position:relative;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border-dim);background:var(--panel);margin-bottom:16px; }
+body { padding:0; }
+#topbar { position:relative;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border-dim);background:var(--panel);margin-bottom:0; }
 #topbar h1 { font-size:13px;color:var(--heading);letter-spacing:2px;text-transform:uppercase;white-space:nowrap; }
 #tick { font-size:10px;color:var(--dim);margin-left:auto; }
-.content { padding:0 14px 14px; }
-.filter-bar { display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap; }
-.filter-bar input { background:var(--input-bg);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:11px;padding:4px 8px;border-radius:3px;width:280px; }
+#stats-bar { display:flex;gap:20px;flex-wrap:wrap;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--border-dim);font-size:10px;color:var(--dim); }
+.stat-val { color:var(--value-green); }
+.tab-bar { display:flex;gap:0;border-bottom:1px solid var(--border-dim);background:var(--panel); }
+.tab { padding:8px 18px;font-size:11px;letter-spacing:1px;cursor:pointer;color:var(--dim);border-bottom:2px solid transparent;transition:color .15s; }
+.tab:hover { color:var(--text); }
+.tab.active { color:var(--heading);border-bottom-color:var(--value-green); }
+.content { padding:12px 14px 14px; }
+.filter-bar { display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap; }
+.filter-bar input { background:var(--input-bg);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:11px;padding:4px 8px;border-radius:3px;width:260px; }
 .filter-bar button { background:var(--btn-bg);border:1px solid var(--btn-border);color:var(--btn-label);font-family:inherit;font-size:10px;padding:4px 10px;cursor:pointer;border-radius:3px; }
 .filter-bar button:hover { background:var(--btn-bg-h); }
-#stats-bar { font-size:10px;color:var(--dim);margin-bottom:10px;display:flex;gap:16px;flex-wrap:wrap; }
-.stat-val { color:var(--value-green); }
+#dev-count { font-size:10px;color:var(--dim); }
 th { cursor:pointer;user-select:none; }
 th:hover { color:var(--heading); }
-th.sort-asc::after  { content:" \2191";color:var(--value-green); }
-th.sort-desc::after { content:" \2193";color:var(--value-green); }
+th.sort-asc::after  { content:" ↑";color:var(--value-green); }
+th.sort-desc::after { content:" ↓";color:var(--value-green); }
 tr.new-row { background-color:#1a1a38;transition:none; }
 tr { transition:background-color 1.4s ease; }
 tr.dev-row { cursor:pointer; }
@@ -28,77 +33,135 @@ tr.dev-row:hover td { background:rgba(74,74,138,0.15); }
 .rssi-good { color:var(--value-green); }
 .rssi-ok   { color:var(--value-warn); }
 .rssi-weak { color:var(--dim); }
-.badge { display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:bold;letter-spacing:.5px; }
-.badge-public  { background:#0a2a0a;color:#4a9a4a;border:1px solid #2a5a2a; }
+.badge { display:inline-block;padding:1px 6px;border-radius:3px;font-size:9px;font-weight:bold;letter-spacing:.5px;white-space:nowrap; }
+.badge-public  { background:#0a2a0a;color:#4aaa4a;border:1px solid #2a5a2a; }
 .badge-static  { background:#0a1a2a;color:#4a7aaa;border:1px solid #2a4a7a; }
 .badge-rpa     { background:#1a1a2a;color:#6a6aaa;border:1px solid #3a3a7a; }
 .badge-rand    { background:#1a1a1a;color:#5a5a7a;border:1px solid #3a3a5a; }
-.badge-apple   { background:#1a1020;color:#c78fd8;border:1px solid #5a4070; }
-#dev-count { font-size:10px;color:var(--dim); }
+.badge-apple   { background:#1a0e20;color:#d09af0;border:1px solid #60407a; }
+.badge-beacon  { background:#0a1a10;color:#40c080;border:1px solid #205040; }
+.badge-classic { background:#1a1000;color:#c0a040;border:1px solid #604020; }
+.fp-chip { font-family:monospace;font-size:9px;padding:1px 5px;border-radius:3px;background:#0e0e20;color:#5a5aaa;border:1px solid #2a2a5a;letter-spacing:.5px; }
+.tab-panel { display:none; }
+.tab-panel.active { display:block; }
+#nearby-note { font-size:10px;color:var(--dim);margin-bottom:8px;font-style:italic; }
+.assoc-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-top:4px; }
+.assoc-card { background:var(--panel);border:1px solid var(--border-dim);border-radius:5px;padding:10px 12px; }
+.assoc-card .mac { font-size:10px;font-family:monospace;color:var(--dim); }
+.assoc-card .dname { font-size:12px;color:var(--text);margin-bottom:4px; }
+.assoc-card .rssi { font-size:10px; }
 </style>
 </head>
 <body>
 <div id="topbar">
-    <h1>&#128225; BLE Devices</h1>
-    <span id="tick">&#8212;</span>
-    <span style="position:absolute;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted);letter-spacing:1px;pointer-events:none;">ALL TIMES UTC</span>
+  <h1>&#128225; BLE Monitor</h1>
+  <span id="tick">&#8212;</span>
+  <span style="position:absolute;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted);letter-spacing:1px;pointer-events:none;">ALL TIMES UTC</span>
 </div>
-<div class="content">
 <div id="stats-bar">
-    <span>Total: <span class="stat-val" id="s-total">&#8212;</span></span>
-    <span>Public: <span class="stat-val" id="s-public">&#8212;</span></span>
-    <span>Apple: <span class="stat-val" id="s-apple">&#8212;</span></span>
-    <span>Last seen: <span class="stat-val" id="s-latest">&#8212;</span></span>
+  <span>BLE devices: <span class="stat-val" id="s-total">—</span></span>
+  <span>Public: <span class="stat-val" id="s-public">—</span></span>
+  <span>Apple: <span class="stat-val" id="s-apple">—</span></span>
+  <span>Beacons: <span class="stat-val" id="s-beacon">—</span></span>
+  <span>Fingerprinted: <span class="stat-val" id="s-fp">—</span></span>
+  <span>Classic BT: <span class="stat-val" id="s-classic">—</span></span>
+  <span>Last seen: <span class="stat-val" id="s-latest">—</span></span>
 </div>
+<div class="tab-bar">
+  <div class="tab active" onclick="switchTab('ble',this)">BLE Devices</div>
+  <div class="tab" onclick="switchTab('nearby',this)">Nearby Now</div>
+  <div class="tab" onclick="switchTab('classic',this)">Classic BT</div>
+</div>
+
+<!-- BLE TAB -->
+<div id="tab-ble" class="tab-panel active">
+<div class="content">
 <div class="filter-bar">
-    <input type="text" id="dev-filter" placeholder="Filter by name / MAC / manufacturer / Apple type&#8230;">
-    <button onclick="applyFilter()">Apply</button>
-    <button onclick="clearFilter()">Clear</button>
-    <span id="dev-count"></span>
+  <input type="text" id="dev-filter" placeholder="Filter by name / MAC / manufacturer / fingerprint…">
+  <button onclick="applyFilter()">Apply</button>
+  <button onclick="clearFilter()">Clear</button>
+  <span id="dev-count"></span>
 </div>
 <table>
-    <thead><tr>
-        <th onclick="sortBy('name')">Name</th>
-        <th onclick="sortBy('mac')">MAC</th>
-        <th onclick="sortBy('address_type')">Type</th>
-        <th onclick="sortBy('manufacturer_name')">Manufacturer</th>
-        <th onclick="sortBy('apple_device_type')">Apple</th>
-        <th onclick="sortBy('best_rssi')">Best RSSI</th>
-        <th onclick="sortBy('last_rssi')">Last RSSI</th>
-        <th onclick="sortBy('tx_power')">TX Pwr</th>
-        <th onclick="sortBy('seen_count')">Sightings</th>
-        <th onclick="sortBy('first_seen')">First Seen</th>
-        <th onclick="sortBy('last_seen')">Last Seen</th>
-    </tr></thead>
-    <tbody id="dev-tbody"></tbody>
+  <thead><tr>
+    <th onclick="sortBy('name')">Name</th>
+    <th onclick="sortBy('mac')">MAC</th>
+    <th onclick="sortBy('address_type')">Type</th>
+    <th onclick="sortBy('manufacturer_name')">Manufacturer</th>
+    <th onclick="sortBy('apple_device_type')">Apple / Beacon</th>
+    <th onclick="sortBy('best_rssi')">Best RSSI</th>
+    <th onclick="sortBy('tx_power')">TX Pwr</th>
+    <th onclick="sortBy('seen_count')">Sightings</th>
+    <th onclick="sortBy('last_seen')">Last Seen</th>
+    <th onclick="sortBy('fingerprint')">Fingerprint</th>
+  </tr></thead>
+  <tbody id="dev-tbody"></tbody>
 </table>
 </div>
+</div>
+
+<!-- NEARBY TAB -->
+<div id="tab-nearby" class="tab-panel">
+<div class="content">
+<div id="nearby-note">Devices seen in the last 2 minutes — a snapshot of who is physically nearby right now.</div>
+<div class="assoc-grid" id="nearby-grid"></div>
+</div>
+</div>
+
+<!-- CLASSIC BT TAB -->
+<div id="tab-classic" class="tab-panel">
+<div class="content">
+<p style="font-size:10px;color:var(--dim);margin-bottom:10px;">
+  Classic Bluetooth (BR/EDR) — only discovers devices in <b>discoverable mode</b>.
+  The nRF52840 is BLE-only; this uses the Pi Zero 2W's built-in BCM43438 chip.
+</p>
+<table>
+  <thead><tr>
+    <th>MAC</th>
+    <th>Name</th>
+    <th>Device Class</th>
+    <th>First Seen</th>
+    <th>Last Seen</th>
+    <th>Sightings</th>
+  </tr></thead>
+  <tbody id="classic-tbody"></tbody>
+</table>
+</div>
+</div>
+
 <script>
 var allDevs=[], sortCol='last_seen', sortDir='desc', filterStr='', knownMacs={};
-var COL_IDX={name:0,mac:1,address_type:2,manufacturer_name:3,apple_device_type:4,best_rssi:5,last_rssi:6,tx_power:7,seen_count:8,first_seen:9,last_seen:10};
+var COL_IDX={name:0,mac:1,address_type:2,manufacturer_name:3,apple_device_type:4,best_rssi:5,tx_power:6,seen_count:7,last_seen:8,fingerprint:9};
 
 function rssiClass(v){if(v==null)return'rssi-weak';if(v>=-65)return'rssi-good';if(v>=-80)return'rssi-ok';return'rssi-weak';}
 function fmtTs(ts){
     if(!ts)return'—';
-    try{return new Date(ts).toLocaleString('en-GB',{timeZone:'UTC',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});}
-    catch(e){return ts.replace('T',' ').slice(0,16);}
+    try{return new Date(ts).toLocaleString('en-GB',{timeZone:'UTC',year:'2-digit',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});}
+    catch(e){return ts.slice(0,16).replace('T',' ');}
 }
 function addrBadge(t){
-    if(t==='PUBLIC')return'<span class="badge badge-public">PUB</span>';
-    if(t==='RANDOM_STATIC')return'<span class="badge badge-static">RAND-S</span>';
-    if(t==='RANDOM_RESOLVABLE')return'<span class="badge badge-rpa">RPA</span>';
-    return'<span class="badge badge-rand">RAND</span>';
+    if(t==='PUBLIC')return '<span class="badge badge-public">PUB</span>';
+    if(t==='RANDOM_STATIC')return '<span class="badge badge-static">R-STATIC</span>';
+    if(t==='RANDOM_RESOLVABLE')return '<span class="badge badge-rpa">RPA</span>';
+    return '<span class="badge badge-rand">RAND</span>';
+}
+function appleBadge(d){
+    if(d.ibeacon_uuid)return '<span class="badge badge-beacon">iBeacon</span>';
+    if(d.eddystone_url)return '<span class="badge badge-beacon">Eddystone</span>';
+    if(d.apple_device_type)return '<span class="badge badge-apple">'+esc(d.apple_device_type)+'</span>';
+    return '<span style="color:var(--dim)">—</span>';
 }
 function devSearch(d){
-    return [d.name||'',d.mac||'',d.manufacturer_name||'',d.apple_device_type||'',d.address_type||''].join(' ').toLowerCase();
+    return [d.name||'',d.mac||'',d.manufacturer_name||'',d.apple_device_type||'',d.address_type||'',d.fingerprint||''].join(' ').toLowerCase();
 }
 function applyFilter(){filterStr=document.getElementById('dev-filter').value.trim().toLowerCase();renderTable();}
 function clearFilter(){document.getElementById('dev-filter').value='';filterStr='';renderTable();}
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
 
 function sortBy(col){
-    if(sortCol===col)sortDir=sortDir==='asc'?'desc':'asc'; else{sortCol=col;sortDir='desc';}
-    document.querySelectorAll('thead th').forEach(function(t){t.className='';});
-    var i=COL_IDX[col];if(i!==undefined)document.querySelectorAll('thead th')[i].className='sort-'+sortDir;
+    if(sortCol===col)sortDir=sortDir==='asc'?'desc':'asc';else{sortCol=col;sortDir='desc';}
+    document.querySelectorAll('#tab-ble thead th').forEach(function(t){t.className='';});
+    var i=COL_IDX[col];if(i!==undefined)document.querySelectorAll('#tab-ble thead th')[i].className='sort-'+sortDir;
     renderTable();
 }
 
@@ -106,27 +169,23 @@ function makeRow(d){
     var isNew=knownMacs[d.mac]!==undefined&&knownMacs[d.mac]!==d.last_seen;
     var tr=document.createElement('tr');
     tr.className='dev-row';
-    tr.dataset.mac=d.mac;
-    var apple=d.apple_device_type?'<span class="badge badge-apple">'+escHtml(d.apple_device_type)+'</span>':'<span style="color:var(--dim)">—</span>';
+    var fp=d.fingerprint?'<span class="fp-chip">'+d.fingerprint+'</span>':'<span style="color:var(--dim)">—</span>';
     tr.innerHTML=
-        '<td>'+(d.name?escHtml(d.name):'<span style="color:var(--dim)">[unnamed]</span>')+'</td>'+
-        '<td style="font-size:10px;font-family:monospace">'+escHtml(d.mac)+'</td>'+
+        '<td>'+(d.name?esc(d.name):'<span style="color:var(--dim)">[unnamed]</span>')+'</td>'+
+        '<td style="font-size:10px;font-family:monospace">'+esc(d.mac)+'</td>'+
         '<td>'+addrBadge(d.address_type)+'</td>'+
-        '<td style="font-size:11px;color:var(--muted)">'+(d.manufacturer_name?escHtml(d.manufacturer_name):'—')+'</td>'+
-        '<td>'+apple+'</td>'+
+        '<td style="font-size:11px;color:var(--muted)">'+(d.manufacturer_name?esc(d.manufacturer_name):'—')+'</td>'+
+        '<td>'+appleBadge(d)+'</td>'+
         '<td class="'+rssiClass(d.best_rssi)+'">'+(d.best_rssi!=null?d.best_rssi+' dBm':'—')+'</td>'+
-        '<td class="'+rssiClass(d.last_rssi)+'" style="color:var(--dim)">'+(d.last_rssi!=null?d.last_rssi+' dBm':'—')+'</td>'+
         '<td style="color:var(--dim)">'+(d.tx_power!=null?d.tx_power+' dBm':'—')+'</td>'+
         '<td style="color:var(--muted)">'+(d.seen_count||'—')+'</td>'+
-        '<td style="color:var(--dim);font-size:11px">'+fmtTs(d.first_seen)+'</td>'+
-        '<td style="font-size:11px">'+fmtTs(d.last_seen)+'</td>';
+        '<td style="font-size:11px">'+fmtTs(d.last_seen)+'</td>'+
+        '<td>'+fp+'</td>';
     if(isNew){tr.classList.add('new-row');requestAnimationFrame(function(){requestAnimationFrame(function(){tr.classList.remove('new-row');});});}
     tr.addEventListener('click',function(){window.location.href='/device/'+d.mac;});
     knownMacs[d.mac]=d.last_seen;
     return tr;
 }
-
-function escHtml(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
 
 function renderTable(){
     var filtered=allDevs.filter(function(d){return!filterStr||devSearch(d).indexOf(filterStr)!==-1;});
@@ -148,7 +207,7 @@ function fetchDevs(){
     fetch('/api/devices?limit=1000').then(function(r){return r.json();}).then(function(data){
         data.forEach(function(d){
             var i=allDevs.findIndex(function(x){return x.mac===d.mac;});
-            if(i>=0)allDevs[i]=d; else allDevs.unshift(d);
+            if(i>=0)allDevs[i]=d;else allDevs.unshift(d);
         });
         renderTable();
     }).catch(function(){});
@@ -159,14 +218,86 @@ function fetchStats(){
         document.getElementById('s-total').textContent=s.total||0;
         document.getElementById('s-public').textContent=s.public_count||0;
         document.getElementById('s-apple').textContent=s.apple_count||0;
+        document.getElementById('s-beacon').textContent=s.beacon_count||0;
+        document.getElementById('s-fp').textContent=s.fingerprinted||0;
+        document.getElementById('s-classic').textContent=s.classic_count||0;
         document.getElementById('s-latest').textContent=s.latest?fmtTs(s.latest):'—';
     }).catch(function(){});
 }
 
+function fetchNearby(){
+    fetch('/api/nearby?minutes=2').then(function(r){return r.json();}).then(function(data){
+        var g=document.getElementById('nearby-grid');
+        g.innerHTML='';
+        if(!data.length){g.innerHTML='<span style="color:var(--dim);font-size:11px">No devices seen in the last 2 minutes.</span>';return;}
+        data.forEach(function(d){
+            var card=document.createElement('div');
+            card.className='assoc-card';
+            var label=d.name||d.apple_device_type||d.manufacturer_name||'[unnamed]';
+            var rssiCls=rssiClass(d.best_rssi);
+            card.innerHTML=
+                '<div class="dname">'+esc(label)+'</div>'+
+                '<div class="mac">'+d.mac+' '+addrBadge(d.address_type)+'</div>'+
+                '<div class="rssi '+rssiCls+'" style="margin-top:4px">'+(d.best_rssi!=null?d.best_rssi+' dBm':'—')+
+                (d.tx_power!=null?' &nbsp; TX '+d.tx_power+' dBm':'')+
+                (d.apple_device_type?' &nbsp; <span class="badge badge-apple">'+esc(d.apple_device_type)+'</span>':'')+
+                '</div>'+
+                (d.fingerprint?'<div style="margin-top:4px"><span class="fp-chip">'+d.fingerprint+'</span></div>':'');
+            card.style.cursor='pointer';
+            card.addEventListener('click',function(){window.location.href='/device/'+d.mac;});
+            g.appendChild(card);
+        });
+    }).catch(function(){});
+}
+
+function fetchClassic(){
+    fetch('/api/classic').then(function(r){return r.json();}).then(function(data){
+        var tbody=document.getElementById('classic-tbody');
+        tbody.innerHTML='';
+        if(!data.length){
+            var tr=document.createElement('tr');
+            tr.innerHTML='<td colspan="6" style="color:var(--dim);text-align:center">No classic BT devices discovered yet.<br><small>Most modern devices are not discoverable by default.</small></td>';
+            tbody.appendChild(tr);return;
+        }
+        data.forEach(function(d){
+            var tr=document.createElement('tr');
+            tr.innerHTML=
+                '<td style="font-family:monospace;font-size:10px">'+esc(d.mac)+'</td>'+
+                '<td>'+(d.name?esc(d.name):'<span style="color:var(--dim)">[unknown]</span>')+'</td>'+
+                '<td style="font-family:monospace;font-size:10px;color:var(--dim)">'+(d.device_class||'—')+'</td>'+
+                '<td style="font-size:11px;color:var(--dim)">'+fmtTs(d.first_seen)+'</td>'+
+                '<td style="font-size:11px">'+fmtTs(d.last_seen)+'</td>'+
+                '<td style="color:var(--muted)">'+d.seen_count+'</td>';
+            tbody.appendChild(tr);
+        });
+    }).catch(function(){});
+}
+
+var _activeTab='ble';
+function switchTab(name, el){
+    document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+    document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.remove('active');});
+    el.classList.add('active');
+    document.getElementById('tab-'+name).classList.add('active');
+    _activeTab=name;
+    if(name==='nearby')fetchNearby();
+    if(name==='classic')fetchClassic();
+}
+
 var TICK=5,cd=TICK;
-setInterval(function(){cd--;document.getElementById('tick').textContent='refresh in '+cd+'s';if(cd<=0){cd=TICK;fetchDevs();fetchStats();}},1000);
+setInterval(function(){
+    cd--;
+    document.getElementById('tick').textContent='refresh in '+cd+'s';
+    if(cd<=0){
+        cd=TICK;
+        fetchDevs();fetchStats();
+        if(_activeTab==='nearby')fetchNearby();
+        if(_activeTab==='classic')fetchClassic();
+    }
+},1000);
+
 document.getElementById('dev-filter').addEventListener('keydown',function(e){if(e.key==='Enter')applyFilter();});
-document.querySelectorAll('thead th')[10].className='sort-desc';
+document.querySelectorAll('#tab-ble thead th')[8].className='sort-desc';
 fetchDevs();fetchStats();
 </script>
 </body>

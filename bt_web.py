@@ -2,12 +2,20 @@
 import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 
-from flask import Flask, jsonify, render_template, abort, request
+from flask import Flask, jsonify, render_template, abort, request, send_file
 import config
-from db_bluetooth import get_db, get_devices, get_device, get_stats
+from db_bluetooth import (get_db, get_devices, get_device, get_stats,
+                           get_classic_devices, get_nearby, get_associations)
+
+_DIR = os.path.dirname(os.path.abspath(__file__))
 
 app = Flask(__name__, template_folder='templates')
 app.config['TEMPLATES_AUTO_RELOAD'] = True
+
+
+@app.route('/raspi-style.css')
+def serve_css():
+    return send_file(os.path.join(_DIR, 'raspi-style.css'), mimetype='text/css')
 
 
 @app.route('/')
@@ -44,6 +52,38 @@ def api_device(mac):
     if d is None:
         abort(404)
     return jsonify(d)
+
+
+@app.route('/api/nearby')
+def api_nearby():
+    minutes = int(request.args.get('minutes', 2))
+    con = get_db()
+    try:
+        data = get_nearby(con, minutes=minutes)
+    finally:
+        con.close()
+    return jsonify(data)
+
+
+@app.route('/api/associations')
+def api_associations():
+    minutes = int(request.args.get('minutes', 5))
+    con = get_db()
+    try:
+        data = get_associations(con, minutes=minutes)
+    finally:
+        con.close()
+    return jsonify(data)
+
+
+@app.route('/api/classic')
+def api_classic():
+    con = get_db()
+    try:
+        data = get_classic_devices(con)
+    finally:
+        con.close()
+    return jsonify(data)
 
 
 @app.route('/api/stats')

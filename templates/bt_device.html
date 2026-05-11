@@ -6,149 +6,238 @@
 <title>BLE Device &#8212; raspi90</title>
 <link rel="stylesheet" href="/raspi-style.css">
 <style>
-body { padding: 0; }
+body { padding:0; }
 #topbar { display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border-dim);background:var(--panel);margin-bottom:20px; }
 #topbar h1 { font-size:13px;color:var(--heading);letter-spacing:2px;text-transform:uppercase;white-space:nowrap; }
 .back-btn { padding:4px 12px;border:1px solid var(--btn-border);background:var(--btn-bg);color:var(--btn-label);border-radius:4px;text-decoration:none;font-size:11px;flex-shrink:0; }
 .back-btn:hover { background:var(--btn-bg-h); }
-.content { padding:0 20px 20px; max-width:860px; }
-.card { background:var(--panel);border:1px solid var(--border-dim);border-radius:6px;padding:16px;margin-bottom:16px; }
-.card h2 { font-size:11px;color:var(--heading);letter-spacing:2px;text-transform:uppercase;margin:0 0 12px; }
-.kv-grid { display:grid;grid-template-columns:160px 1fr;gap:6px 16px; }
-.kv-key { font-size:11px;color:var(--dim);align-self:start;padding-top:2px; }
-.kv-val { font-size:12px;color:var(--text);font-family:inherit;word-break:break-all; }
-.kv-val.mono { font-family:monospace;font-size:11px; }
-.kv-val.green { color:var(--value-green); }
-.kv-val.warn  { color:var(--value-warn); }
-.kv-val.dim   { color:var(--dim); }
+.content { padding:0 18px 20px;max-width:860px; }
+.card { background:var(--panel);border:1px solid var(--border-dim);border-radius:6px;padding:14px 16px;margin-bottom:14px; }
+.card h2 { font-size:10px;color:var(--heading);letter-spacing:2px;text-transform:uppercase;margin:0 0 10px; }
+.kv { display:grid;grid-template-columns:170px 1fr;gap:5px 14px; }
+.k { font-size:10px;color:var(--dim);align-self:start;padding-top:2px; }
+.v { font-size:12px;color:var(--text);word-break:break-all; }
+.v.mono { font-family:monospace;font-size:11px; }
+.v.green { color:var(--value-green); }
+.v.warn  { color:var(--value-warn); }
+.v.dim   { color:var(--dim); }
 .badge { display:inline-block;padding:2px 8px;border-radius:3px;font-size:10px;font-weight:bold;letter-spacing:.5px; }
-.badge-public  { background:#0a2a0a;color:#4a9a4a;border:1px solid #2a5a2a; }
+.badge-public  { background:#0a2a0a;color:#4aaa4a;border:1px solid #2a5a2a; }
 .badge-static  { background:#0a1a2a;color:#4a7aaa;border:1px solid #2a4a7a; }
 .badge-rpa     { background:#1a1a2a;color:#6a6aaa;border:1px solid #3a3a7a; }
 .badge-rand    { background:#1a1a1a;color:#5a5a7a;border:1px solid #3a3a5a; }
-.badge-apple   { background:#1a1020;color:#c78fd8;border:1px solid #5a4070; }
-.uuid-list { display:flex;flex-wrap:wrap;gap:6px;margin-top:4px; }
+.badge-apple   { background:#1a0e20;color:#d09af0;border:1px solid #60407a; }
+.badge-beacon  { background:#0a1a10;color:#40c080;border:1px solid #205040; }
+.uuid-list { display:flex;flex-wrap:wrap;gap:5px; }
 .uuid-chip { background:#0f0f28;border:1px solid #2a2a5a;border-radius:3px;padding:2px 8px;font-size:10px;font-family:monospace;color:#8a8aaa; }
-#not-found { padding:40px 20px;color:var(--dim);font-size:13px; }
+.fp-box { font-family:monospace;font-size:12px;padding:6px 10px;background:#0e0e20;border:1px solid #2a2a5a;border-radius:4px;color:#8a8add;letter-spacing:1px;display:inline-block; }
+.flag-row { display:flex;flex-wrap:wrap;gap:6px;margin-top:2px; }
+.flag-chip { font-size:10px;padding:2px 8px;border-radius:3px; }
+.flag-on  { background:#0a2a0a;color:#4aaa4a;border:1px solid #2a5a2a; }
+.flag-off { background:#1a1a1a;color:#5a5a5a;border:1px solid #3a3a3a; }
 </style>
 </head>
 <body>
 <div id="topbar">
-    <a href="/" class="back-btn">&#8592; All Devices</a>
-    <h1 id="page-title">&#128225; BLE Device</h1>
+  <a href="/" class="back-btn">← All Devices</a>
+  <h1 id="page-title">&#128225; BLE Device</h1>
 </div>
 <div class="content" id="main-content" style="display:none">
 
 <div class="card">
-    <h2>Identity</h2>
-    <div class="kv-grid">
-        <span class="kv-key">MAC Address</span>     <span class="kv-val mono" id="f-mac">—</span>
-        <span class="kv-key">Address Type</span>    <span class="kv-val" id="f-addrtype">—</span>
-        <span class="kv-key">Device Name</span>     <span class="kv-val" id="f-name">—</span>
-        <span class="kv-key">Manufacturer</span>    <span class="kv-val" id="f-mfrname">—</span>
-        <span class="kv-key">Company ID</span>      <span class="kv-val mono" id="f-mfrid">—</span>
-        <span class="kv-key">Apple Type</span>      <span class="kv-val" id="f-apple">—</span>
-    </div>
+  <h2>Identity</h2>
+  <div class="kv">
+    <span class="k">MAC Address</span>    <span class="v mono" id="f-mac">—</span>
+    <span class="k">Address Type</span>   <span class="v" id="f-addrtype">—</span>
+    <span class="k">Device Name</span>    <span class="v" id="f-name">—</span>
+    <span class="k">Manufacturer</span>   <span class="v" id="f-mfrname">—</span>
+    <span class="k">Company ID</span>     <span class="v mono" id="f-mfrid">—</span>
+    <span class="k">Apple Type</span>     <span class="v" id="f-apple">—</span>
+  </div>
 </div>
 
 <div class="card">
-    <h2>Signal</h2>
-    <div class="kv-grid">
-        <span class="kv-key">Best RSSI</span>  <span class="kv-val" id="f-bestrssi">—</span>
-        <span class="kv-key">Last RSSI</span>  <span class="kv-val" id="f-lastrssi">—</span>
-        <span class="kv-key">TX Power</span>   <span class="kv-val" id="f-txpower">—</span>
-        <span class="kv-key">Est. Distance</span> <span class="kv-val" id="f-dist">—</span>
-    </div>
+  <h2>Privacy Fingerprint</h2>
+  <div class="kv">
+    <span class="k">Fingerprint</span>
+    <span class="v">
+      <span class="fp-box" id="f-fp">—</span>
+    </span>
+    <span class="k" style="margin-top:6px">Stability</span>
+    <span class="v dim" style="margin-top:6px;font-size:11px" id="f-fp-note">—</span>
+  </div>
 </div>
 
 <div class="card">
-    <h2>Activity</h2>
-    <div class="kv-grid">
-        <span class="kv-key">First Seen</span>     <span class="kv-val" id="f-first">—</span>
-        <span class="kv-key">Last Seen</span>      <span class="kv-val" id="f-last">—</span>
-        <span class="kv-key">Sightings</span>      <span class="kv-val green" id="f-count">—</span>
-        <span class="kv-key">Adv Flags</span>      <span class="kv-val mono" id="f-flags">—</span>
-    </div>
+  <h2>Signal</h2>
+  <div class="kv">
+    <span class="k">Best RSSI</span>      <span class="v" id="f-bestrssi">—</span>
+    <span class="k">Last RSSI</span>      <span class="v" id="f-lastrssi">—</span>
+    <span class="k">TX Power</span>       <span class="v" id="f-txpower">—</span>
+    <span class="k">Est. Distance</span>  <span class="v green" id="f-dist">—</span>
+    <span class="k">Path Loss</span>      <span class="v dim" id="f-loss">—</span>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Advertising Flags</h2>
+  <div class="kv">
+    <span class="k">Raw Flags Byte</span> <span class="v mono" id="f-flagsraw">—</span>
+    <span class="k">Decoded</span>        <span class="v" id="f-flags-decoded">—</span>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Activity</h2>
+  <div class="kv">
+    <span class="k">First Seen</span>   <span class="v dim" id="f-first">—</span>
+    <span class="k">Last Seen</span>    <span class="v" id="f-last">—</span>
+    <span class="k">Sightings</span>    <span class="v green" id="f-count">—</span>
+  </div>
+</div>
+
+<div class="card" id="card-beacon" style="display:none">
+  <h2>iBeacon / Eddystone</h2>
+  <div class="kv">
+    <span class="k">iBeacon UUID</span>  <span class="v mono" id="f-ib-uuid">—</span>
+    <span class="k">Major / Minor</span> <span class="v" id="f-ib-majmin">—</span>
+    <span class="k">Eddystone URL</span> <span class="v" id="f-eddystone">—</span>
+  </div>
 </div>
 
 <div class="card" id="card-uuids" style="display:none">
-    <h2>Service UUIDs</h2>
-    <div id="f-uuids" class="uuid-list"></div>
+  <h2>Service UUIDs</h2>
+  <div id="f-uuids" class="uuid-list"></div>
 </div>
 
 <div class="card" id="card-mfrdata" style="display:none">
-    <h2>Manufacturer Data</h2>
-    <div class="kv-grid">
-        <span class="kv-key">Raw Hex</span> <span class="kv-val mono" id="f-mfrhex">—</span>
-    </div>
+  <h2>Manufacturer Specific Data</h2>
+  <div class="kv">
+    <span class="k">Raw Payload (hex)</span> <span class="v mono" id="f-mfrhex">—</span>
+  </div>
 </div>
 
 </div>
-<div id="not-found" style="display:none">Device not found.</div>
+<div id="not-found" style="display:none;padding:40px;color:var(--dim)">Device not found.</div>
 
 <script>
-var MAC = window.location.pathname.split('/').pop();
+var MAC=window.location.pathname.split('/').pop();
 
-var KNOWN_UUIDS = {
+var KNOWN_UUIDS={
     '1800':'Generic Access','1801':'Generic Attribute','180A':'Device Information',
-    '180D':'Heart Rate','180F':'Battery','1812':'HID','FE9F':'Google Nearby',
-    'FE95':'Xiaomi','FEAA':'Eddystone','FD6F':'COVID Exposure',
+    '180D':'Heart Rate','180F':'Battery','1812':'HID over GATT',
+    'FE9F':'Google Nearby','FE95':'Xiaomi','FEAA':'Google Eddystone',
+    'FD6F':'COVID-19 Exposure','FE2C':'Google FastPair',
 };
 
 function fmtTs(ts){
     if(!ts)return'—';
     try{return new Date(ts).toLocaleString('en-GB',{timeZone:'UTC',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
-    catch(e){return ts.replace('T',' ').slice(0,19);}
+    catch(e){return ts.slice(0,19).replace('T',' ');}
 }
 function rssiClass(v){if(v==null)return'dim';if(v>=-65)return'green';if(v>=-80)return'warn';return'dim';}
+
 function addrBadge(t){
-    if(t==='PUBLIC')return'<span class="badge badge-public">PUBLIC</span>';
-    if(t==='RANDOM_STATIC')return'<span class="badge badge-static">RANDOM STATIC</span>';
-    if(t==='RANDOM_RESOLVABLE')return'<span class="badge badge-rpa">RANDOM RESOLVABLE (RPA)</span>';
-    return'<span class="badge badge-rand">RANDOM NON-RESOLVABLE</span>';
-}
-function estimateDist(rssi, txPower){
-    if(rssi==null)return null;
-    var ref=txPower!=null?txPower:-59;
-    var ratio=rssi/ref;
-    if(ratio<1.0)return Math.pow(ratio,10).toFixed(1)+' m';
-    var d=(0.89976)*Math.pow(ratio,7.7095)+0.111;
-    return d.toFixed(1)+' m';
+    var cls={'PUBLIC':'badge-public','RANDOM_STATIC':'badge-static','RANDOM_RESOLVABLE':'badge-rpa'}[t]||'badge-rand';
+    var label={'PUBLIC':'PUBLIC','RANDOM_STATIC':'RANDOM STATIC','RANDOM_RESOLVABLE':'RANDOM RESOLVABLE (RPA)','RANDOM_NON_RESOLVABLE':'RANDOM NON-RESOLVABLE'}[t]||t;
+    return '<span class="badge '+cls+'">'+label+'</span>';
 }
 
-function set(id, html){var el=document.getElementById(id);if(el)el.innerHTML=html;}
-function setText(id, txt, cls){
-    var el=document.getElementById(id);
-    if(!el)return;
-    el.textContent=txt||'—';
-    if(cls){el.className='kv-val '+cls;}
+function estimateDist(rssi,txPower){
+    if(rssi==null)return null;
+    var ref=txPower!=null?txPower:-59;
+    if(rssi>=ref)return'< 1 m (very close)';
+    var d=Math.pow(10,(ref-rssi)/20);
+    return d<1000?d.toFixed(1)+' m':(d/1000).toFixed(2)+' km';
 }
+
+function decodeFlags(f){
+    if(f==null)return null;
+    var flags=[
+        [0,'LE Limited Discoverable'],
+        [1,'LE General Discoverable'],
+        [2,'BR/EDR Not Supported'],
+        [3,'Simultaneous LE+BR/EDR (controller)'],
+        [4,'Simultaneous LE+BR/EDR (host)'],
+    ];
+    return flags.map(function(pair){
+        var on=(f>>pair[0])&1;
+        return '<span class="flag-chip '+(on?'flag-on':'flag-off')+'">'+pair[1]+'</span>';
+    }).join('');
+}
+
+function setText(id,txt,cls){
+    var el=document.getElementById(id);if(!el)return;
+    el.textContent=txt||'—';
+    if(cls)el.className='v '+cls;
+}
+function setHtml(id,html){var el=document.getElementById(id);if(el)el.innerHTML=html||'—';}
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
 
 fetch('/api/device/'+MAC)
     .then(function(r){if(!r.ok)throw new Error();return r.json();})
     .then(function(d){
         document.title='BLE: '+(d.name||d.mac)+' — raspi90';
-        set('page-title','&#128225; '+(d.name?escHtml(d.name):d.mac));
-        set('f-mac', d.mac);
-        set('f-addrtype', addrBadge(d.address_type));
+        setHtml('page-title','&#128225; '+(d.name?esc(d.name):d.mac));
+
+        setHtml('f-mac', esc(d.mac));
+        setHtml('f-addrtype', addrBadge(d.address_type));
         setText('f-name', d.name||'[unnamed]', d.name?'':'dim');
         setText('f-mfrname', d.manufacturer_name, '');
-        setText('f-mfrid', d.manufacturer_id!=null?'0x'+d.manufacturer_id.toString(16).toUpperCase().padStart(4,'0'):null, 'mono');
-        set('f-apple', d.apple_device_type?'<span class="badge badge-apple">'+escHtml(d.apple_device_type)+'</span>':'<span class="kv-val dim">—</span>');
+        setText('f-mfrid', d.manufacturer_id!=null?'0x'+d.manufacturer_id.toString(16).toUpperCase().padStart(4,'0'):'—', 'mono');
+        setHtml('f-apple', d.apple_device_type?
+            '<span class="badge badge-apple">'+esc(d.apple_device_type)+'</span>':
+            '<span class="v dim">—</span>');
 
-        setText('f-bestrssi', d.best_rssi!=null?d.best_rssi+' dBm':null, rssiClass(d.best_rssi));
-        setText('f-lastrssi', d.last_rssi!=null?d.last_rssi+' dBm':null, rssiClass(d.last_rssi));
-        setText('f-txpower',  d.tx_power!=null?d.tx_power+' dBm':null, '');
-        setText('f-dist', estimateDist(d.best_rssi, d.tx_power), 'green');
+        // Fingerprint
+        if(d.fingerprint){
+            document.getElementById('f-fp').textContent=d.fingerprint;
+            var fpNote='Stable across MAC rotation. ';
+            if(d.address_type==='RANDOM_RESOLVABLE')
+                fpNote+='This RPA device rotates its MAC every ~15 min; same fingerprint links all rotations.';
+            else if(d.address_type==='RANDOM_STATIC')
+                fpNote+='Static random address — MAC is stable for device lifetime.';
+            else
+                fpNote+='Public address — IEEE OUI-assigned, globally unique.';
+            setText('f-fp-note', fpNote, 'dim');
+        } else {
+            document.getElementById('f-fp').textContent='none';
+            setText('f-fp-note', 'Insufficient payload data to compute fingerprint.', 'dim');
+        }
 
+        // Signal
+        setText('f-bestrssi', d.best_rssi!=null?d.best_rssi+' dBm':'—', rssiClass(d.best_rssi));
+        setText('f-lastrssi', d.last_rssi!=null?d.last_rssi+' dBm':'—', rssiClass(d.last_rssi));
+        setText('f-txpower',  d.tx_power!=null?d.tx_power+' dBm':'—', '');
+        setText('f-dist', estimateDist(d.best_rssi, d.tx_power)||'—', 'green');
+        if(d.best_rssi!=null&&d.tx_power!=null){
+            setText('f-loss', (d.tx_power - d.best_rssi)+' dB path loss', 'dim');
+        }
+
+        // Flags
+        if(d.flags!=null){
+            setText('f-flagsraw', '0x'+d.flags.toString(16).padStart(2,'0')+' ('+d.flags.toString(2).padStart(8,'0')+'b)', 'mono');
+            setHtml('f-flags-decoded', '<div class="flag-row">'+decodeFlags(d.flags)+'</div>');
+        }
+
+        // Activity
         setText('f-first', fmtTs(d.first_seen), 'dim');
         setText('f-last',  fmtTs(d.last_seen), '');
-        setText('f-count', d.seen_count!=null?d.seen_count.toLocaleString():null, 'green');
-        setText('f-flags', d.flags!=null?'0x'+d.flags.toString(16).padStart(2,'0')+' ('+d.flags.toString(2).padStart(8,'0')+'b)':null, 'mono');
+        setText('f-count', d.seen_count!=null?d.seen_count.toLocaleString():'—', 'green');
 
-        try {
-            var uuids = typeof d.service_uuids==='string' ? JSON.parse(d.service_uuids) : (d.service_uuids||[]);
-            if(uuids.length>0){
+        // iBeacon / Eddystone
+        if(d.ibeacon_uuid||d.eddystone_url){
+            document.getElementById('card-beacon').style.display='';
+            setText('f-ib-uuid', d.ibeacon_uuid||'—', 'mono');
+            if(d.ibeacon_major!=null)
+                setText('f-ib-majmin', d.ibeacon_major+' / '+d.ibeacon_minor, '');
+            setText('f-eddystone', d.eddystone_url||'—', '');
+        }
+
+        // Service UUIDs
+        try{
+            var uuids=typeof d.service_uuids==='string'?JSON.parse(d.service_uuids):(d.service_uuids||[]);
+            if(uuids.length){
                 var html=uuids.map(function(u){
                     var label=KNOWN_UUIDS[u.toUpperCase()]||u;
                     return'<span class="uuid-chip" title="'+u+'">'+label+'</span>';
@@ -156,20 +245,17 @@ fetch('/api/device/'+MAC)
                 document.getElementById('f-uuids').innerHTML=html;
                 document.getElementById('card-uuids').style.display='';
             }
-        } catch(e){}
+        }catch(e){}
 
+        // Manufacturer data
         if(d.company_data_hex){
-            set('f-mfrhex', d.company_data_hex);
+            setText('f-mfrhex', d.company_data_hex, 'mono');
             document.getElementById('card-mfrdata').style.display='';
         }
 
         document.getElementById('main-content').style.display='';
     })
-    .catch(function(){
-        document.getElementById('not-found').style.display='';
-    });
-
-function escHtml(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+    .catch(function(){document.getElementById('not-found').style.display='';});
 </script>
 </body>
 </html>

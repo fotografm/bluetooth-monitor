@@ -1,0 +1,16 @@
+[Unit]
+Description=Classic BT Scanner (BCM43438 built-in chip)
+After=bluetooth.target network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/user/bluetooth-monitor
+ExecStart=/home/user/bluetooth-monitor/venv/bin/python /home/user/bluetooth-monitor/bt_classic_scanner.py
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
