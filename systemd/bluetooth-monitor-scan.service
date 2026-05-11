@@ -1,0 +1,17 @@
+[Unit]
+Description=BLE Scanner (nRF52840 Sniffer)
+After=network.target
+
+[Service]
+Type=simple
+User=user
+Group=dialout
+WorkingDirectory=/home/user/bluetooth-monitor
+ExecStart=/home/user/bluetooth-monitor/venv/bin/python /home/user/bluetooth-monitor/bt_scanner.py
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,16 @@
+[Unit]
+Description=BLE Monitor Web Interface
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/user/bluetooth-monitor
+ExecStart=/home/user/bluetooth-monitor/venv/bin/python /home/user/bluetooth-monitor/bt_web.py
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
